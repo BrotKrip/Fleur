@@ -6,6 +6,8 @@ extends Control
 signal pin_clicked(loc: String)
 
 var hover_loc := ""
+var clickable_labels := false
+var _drawn_labels := {}
 var hat_pos := Vector2.ZERO
 var _hat_target := Vector2.ZERO
 var _t := 0.0
@@ -107,6 +109,13 @@ func _intent_state(loc: String) -> int:
 
 func pin_at_local(p: Vector2) -> String:
 	var locs := locations()
+	if clickable_labels:
+		for loc in locs:
+			if pin_local(loc).distance_squared_to(p) <= 100:
+				return loc
+		for loc in locs:
+			if _drawn_labels.has(loc) and _drawn_labels[loc].has_point(p):
+				return loc
 	var nearest := ""
 	var best_distance := 22.0 * 22.0
 	for loc in locs:
@@ -260,7 +269,7 @@ func _label_rects() -> Dictionary:
 		if placed.has(loc):
 			continue
 		var p := pin_local(loc)
-		var fs := LABEL_FS + 2 if loc == hover_loc else LABEL_FS
+		var fs := LABEL_FS + 2 if loc == hover_loc and not clickable_labels else LABEL_FS
 		var tw := f.get_string_size(Rules.title_of(loc, Game.state), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12
 		var sz := Vector2(tw, 19)
 		var best := Rect2()
@@ -291,6 +300,7 @@ func _label_rects() -> Dictionary:
 func _draw_pins() -> void:
 	var here := str(Game.state.get("here", ""))
 	var labels := _label_rects()
+	_drawn_labels = labels
 	var f := Look.font("serif")
 	# сначала все подписи (с тонкой ниткой к булавке, если подпись пришлось отодвинуть), потом булавки поверх
 	for loc in locations():
@@ -303,7 +313,7 @@ func _draw_pins() -> void:
 		draw_colored_polygon(Look.rrect(Rect2(lr.position + Vector2(1, 2), lr.size), 2), Color(0.18, 0.14, 0.08, 0.18))
 		draw_colored_polygon(Look.rrect(lr, 2), Color(0.98, 0.95, 0.87, 0.98 if hov else 0.94))
 		draw_rect(lr.grow(-0.5), Color(0.56, 0.43, 0.23, 0.75 if loc == here else 0.3), false, 0.8)
-		var fs := LABEL_FS + 2 if hov and not _region_charts.has(loc) else LABEL_FS
+		var fs := LABEL_FS + 2 if hov and not clickable_labels and not _region_charts.has(loc) else LABEL_FS
 		draw_string(f, lr.position + Vector2(0, 14), Rules.title_of(loc, Game.state), HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, fs, Look.INK)
 	for loc in locations():
 		var p := pin_local(loc)

@@ -13,7 +13,11 @@ static func pause() -> void:
 	sh.add_kicker("Пауза")
 	sh.add_title("Послевкусие")
 	sh.add_rule()
-	sh.add_button("Вернуться к столу", sh.close)
+	sh.add_button("Продолжить", sh.close)
+	if Game.mode == "table":
+		sh.add_button("Письменный стол" if Game.city_mode else "Карта города", func():
+			sh.close()
+			Game.switch_view())
 	sh.add_button("Сохранить", func():
 		sh.close()
 		saves("save"))

@@ -14,6 +14,9 @@ const ACTIVITY_SCRIPTS := {
 
 var state: Dictionary = {}
 var mode := "menu"
+# Выбор интерфейса не меняет формат сохранений. Старые прогоны используют стол.
+var city_mode := not Array(OS.get_cmdline_user_args()).any(func(arg):
+	return arg.begins_with("--smoke") or arg.begins_with("--mapshot") or arg.begins_with("--tableshot") or arg.begins_with("--uishots") or arg == "--desk")
 var main: Node = null  # корневой Main, выставляет себя в _ready
 
 var settings := {
@@ -55,7 +58,15 @@ func new_game() -> void:
 
 func to_table(opts: Dictionary = {}) -> void:
 	mode = "table"
-	main.swap(load("res://scenes/table/table_screen.gd").new(), opts.get("title", ""))
+	var path := "res://scenes/city/city_screen.gd" if city_mode else "res://scenes/table/table_screen.gd"
+	main.swap(load(path).new(), opts.get("title", ""))
+
+
+func switch_view() -> void:
+	if mode != "table" or main._busy:
+		return
+	city_mode = not city_mode
+	to_table()
 
 
 func enter_scene(id: String, ctx: Dictionary, history: Array = [], changes: Array = []) -> void:

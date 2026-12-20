@@ -166,4 +166,4 @@ func _run_test() -> void:
 	city._begin(Content.actions.compare_bottles, "loc_apartment", {})
 	_require(city.selection == {"estate": "it_estate_sample", "city": "it_city_sample"}, "Подстановка образцов")
 	print("CITY PASS")
-	get_tree().quit()
+	await quit_game()

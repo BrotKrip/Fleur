@@ -36,6 +36,7 @@ gaston [смущение]: Покажите, где тут про меня.
 @label returns
 fleur: Вот, я выписал, кому заявлять о возврате. Вдруг завтра принесут неоткупоренную бутылку.
 N: Гастон свернул адрес и спрятал за обшлаг.
+@do [{"flag":"gaston_received_address"}]
 @label readback
 @if {"flag":"gaston_visit_on_record"} -> register
 @goto credit

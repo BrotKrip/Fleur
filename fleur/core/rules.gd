@@ -6,6 +6,7 @@ extends Node
 const PHASES := ["Утро", "День", "Вечер", "Ночь"]
 const PHASE_KEYS := ["morning", "day", "evening", "night"]
 const SAVE_VERSION := 2
+const Ledger := preload("res://core/ledger.gd")
 
 
 # ---------------------------------------------------------------- состояние
@@ -253,6 +254,9 @@ func test(c, s: Dictionary, ctx: Dictionary = {}) -> bool:
 			"ctx":
 				if ctx.get(v[0]) != v[1]:
 					return false
+			"cashGte":
+				if Ledger.cash(s) < int(v):
+					return false
 			"counterGte":
 				if int(s["counters"].get(v[0], 0)) < int(v[1]):
 					return false
@@ -314,6 +318,8 @@ func apply(effects, s: Dictionary, ctx: Dictionary, api: Dictionary) -> void:
 				"unflag":
 					for f in _list(v):
 						s["flags"].erase(f)
+				"pocket":
+					Ledger.record(s, api, int(v[0]), str(v[1]))
 				"counter":
 					for p in _pairs(v):
 						s["counters"][p[0]] = int(s["counters"].get(p[0], 0)) + int(p[1])
@@ -448,6 +454,7 @@ func check_events(s: Dictionary, api: Dictionary) -> void:
 		if ev.get("chance") != null and randf() >= float(ev["chance"]):
 			continue
 		fire_event(s, id, api)
+	Ledger.sync(s)
 
 
 func fire_event(s: Dictionary, id: String, api: Dictionary, forced := false) -> void:
@@ -534,6 +541,11 @@ func can_do(a: Dictionary, s: Dictionary, ctx: Dictionary) -> Dictionary:
 		for p in a["phases"]:
 			names.append(PHASES[PHASE_KEYS.find(p)].to_lower())
 		return {"ok": false, "reason": "Только: " + ", ".join(names) + "."}
+	if (a.has("price") or a.has("wage") or a.has("settle_bill")) and not test(a.get("visible"), s, ctx):
+		return {"ok": false, "reason": "Сейчас недоступно."}
+	var refusal := Ledger.refusal(a, s)
+	if not refusal.is_empty():
+		return {"ok": false, "reason": refusal}
 	for r in _list(a.get("req", [])):
 		var cond = r.get("cond", r) if r is Dictionary else r
 		if not test(cond, s, ctx):
@@ -556,6 +568,7 @@ func perform(a: Dictionary, s: Dictionary, ctx: Dictionary, api: Dictionary) -> 
 		return perform_talk(a, s, ctx, api)
 	if a.get("case", false):
 		return perform_case(a, s, ctx, api)
+	Ledger.purchase(a, s, api)
 	var outcome: Dictionary = {}
 	for o in a.get("outcomes", []):
 		if test(o.get("when"), s, ctx):

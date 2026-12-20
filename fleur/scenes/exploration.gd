@@ -124,6 +124,8 @@ func _changes_lines(changes: Array) -> Array:
 			continue
 		seen[key] = true
 		match c["kind"]:
+			"money":
+				out.append([c.text, Color("265751")])
 			"gain":
 				if Rules.is_location(c["id"]):
 					out.append(["На карте появилось: " + Rules.title_of(c["id"], s), Color("2f4f2a")])

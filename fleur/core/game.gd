@@ -229,6 +229,7 @@ func load_slot(slot: String) -> bool:
 		# В прежнем разговоре Мелус уже назвал камеру и попросил найти Одиль.
 		if state["flags"].get("sillage_lead", false) and not state["flags"].get("sillage_store", false):
 			state["flags"]["sillage_old_directions"] = true
+	Rules.Ledger.sync(state)
 	Rules.mark_seen(state)
 	to_table({"title": "День " + str(int(state["day"]))})
 	return true

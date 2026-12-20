@@ -91,7 +91,7 @@ func refresh() -> void:
 		var cost := Rules.cost_of(a, s)
 		var marks := " " + "◷".repeat(mini(cost, 4)) if cost > 0 else ""
 		var lead := "◆ " if str(a.get("intent", "")) == "main" else "— "
-		b.text = lead + str(a["title"]) + marks
+		b.text = lead + str(a["title"]) + Rules.Ledger.label(a, s) + marks
 		b.disabled = not enabled
 		if not enabled:
 			b.tooltip_text = check["reason"]
@@ -101,6 +101,8 @@ func refresh() -> void:
 			b.add_theme_font_size_override("font_size", 15)
 		elif a.has("slots"):
 			b.tooltip_text = "Понадобится выбрать: " + ", ".join(PackedStringArray(a["slots"].map(func(sl): return str(sl["label"]).to_lower())))
+		if a.has("price") or a.has("wage") or a.has("settle_bill"):
+			b.tooltip_text = b.text + "\n" + Rules.Ledger.balance(s)
 		b.clip_text = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

@@ -15,6 +15,9 @@ static func pause() -> void:
 	sh.add_rule()
 	sh.add_button("Продолжить", sh.close)
 	if Game.mode == "table":
+		sh.add_button("Личные счета", func():
+			sh.close()
+			accounts())
 		sh.add_button("Письменный стол" if Game.city_mode else "Карта города", func():
 			sh.close()
 			Game.switch_view())
@@ -192,5 +195,42 @@ static func journal() -> void:
 		l.add_theme_font_size_override("font_size", 16)
 		l.text = "День %d, %s. %s" % [int(e["day"]), Rules.PHASES[int(e["phase"])].to_lower(), e["text"]]
 		col.add_child(l)
+	sh.add_row([Sheet.make_button("Закрыть", sh.close)])
+	_open(sh)
+
+
+static func accounts() -> void:
+	var s := Game.state
+	Sound.play("ui_page")
+	var sh := Sheet.new(650)
+	sh.add_kicker("Жон де ла Флёр")
+	sh.add_title("Личные счета")
+	sh.add_text(Rules.Ledger.balance(s))
+	if Rules.Ledger.closed(s):
+		sh.add_text("На Нижних причалах платят за сверку накладных. Старый счёт можно оплатить из квартиры." if Rules.Ledger.debt(s) > 0 else "На Нижних причалах платят за сверку накладных.")
+	else:
+		sh.add_text("Кофе в «Лютесе» и вечера в «Деборе» записывают на фамилию. Газетчица берёт только мелочь.")
+	sh.add_rule()
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = 285
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 12)
+	scroll.add_child(list)
+	sh.body.add_child(scroll)
+	var receipts: Array = s.get("receipts", [])
+	if receipts.is_empty():
+		var empty := Label.new()
+		empty.theme_type_variation = "InkSoft"
+		empty.text = "Записей пока нет."
+		list.add_child(empty)
+	for row in receipts:
+		var line := Label.new()
+		line.theme_type_variation = "Ink"
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var amount := "%d на счёт" % -int(row.amount) if row.credit else "%+d" % int(row.amount)
+		line.text = "День %d   ·   %s   ·   %s" % [int(row.day), row.title, amount]
+		list.add_child(line)
 	sh.add_row([Sheet.make_button("Закрыть", sh.close)])
 	_open(sh)

@@ -17,6 +17,7 @@ var page: VBoxContainer
 var scroll: ScrollContainer
 var bar: HBoxContainer
 var date: Label
+var purse: Button
 var wait_button: Button
 var trail: Array[Callable] = []
 var opened: Callable
@@ -36,6 +37,7 @@ func _ready() -> void:
 	add_child(bar)
 	date = _label(bar, "", 31, GOLD, "display_bold")
 	date.size_flags_horizontal = SIZE_EXPAND_FILL
+	purse = _button(bar, "Счета", Dialogs.accounts, true)
 	wait_button = _button(bar, "", _wait, true)
 	_button(bar, "Календарь", _calendar, true)
 	_button(bar, "Записная книжка", _book, true)
@@ -184,6 +186,8 @@ func _when(t: int) -> String:
 func _refresh_view() -> void:
 	var s := Game.state
 	date.text = _when(Rules.abs_time(s))
+	purse.text = "%d мор" % Rules.Ledger.cash(s) if Rules.Ledger.closed(s) else "Счета"
+	purse.tooltip_text = Rules.Ledger.balance(s)
 	wait_button.text = ["До дня", "До вечера", "До ночи", "До утра"][int(s.phase)]
 	wait_button.tooltip_text = "Пропустить одну часть дня без сна"
 	chart.move_hat(s.here)
@@ -251,7 +255,7 @@ func _action_line(a: Dictionary, where: String) -> void:
 	var s := Game.state
 	var check := Rules.can_do(a, s, Rules.action_ctx(a, where, {}))
 	var enabled: bool = check.ok or check.get("needs_slot", false)
-	var title: String = a.title
+	var title: String = a.title + Rules.Ledger.label(a, s)
 	if a.get("intent") == "main" and Game.settings.hints:
 		title = "◆  " + title
 	if not enabled:
@@ -303,6 +307,17 @@ func _agenda() -> void:
 		if not found:
 			_label(page, "Встреч по времени нет.", 17, Look.INK_SOFT, "serif_italic")
 	_sub("Сроки и приглашения")
+	var errand := false
+	if s.flags.get("widow_pending", false):
+		_line("Послать вдове 600 мор   ·   Домой", _travel.bind("loc_apartment"))
+		errand = true
+	if s.flags.get("josie_office_debor", false) and not s.flags.get("bonus_delivered", false):
+		var by := "Найм окончен" if s.flags.get("bonus_late", false) else "До конца вечера дня %d" % (1 + int(s.counters.get("day:bonus_start", s.day)))
+		_line("Счёт Жози   ·   " + by + "   ·   «Дебор»", _travel.bind("loc_debor"))
+		errand = true
+	if Rules.Ledger.closed(s) and Rules.Ledger.debt(s) > 0:
+		errand = true
+		_line(Rules.Ledger.balance(s) + "   ·   Домой", _travel.bind("loc_apartment"))
 	var due: Array = []
 	for id in s.cards:
 		var left = s.cards[id].get("lifetime")
@@ -311,7 +326,7 @@ func _agenda() -> void:
 	due.sort_custom(func(a, b): return _due(a) < _due(b))
 	for id in due:
 		_line(_name(id) + _suffix(id), _open.bind(_entry.bind(id)))
-	if due.is_empty():
+	if due.is_empty() and not errand:
 		_label(page, "Пока нет записей.")
 
 
